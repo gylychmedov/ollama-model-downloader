@@ -14,6 +14,7 @@ Resumable downloader and installer for Ollama models, built for unstable connect
 - **Model library** — see installed models with size, family, quantization and architecture, and delete ones you no longer need
 - **Notifications** — a browser or macOS notification when a download finishes, fails or gets installed, and an option to install into Ollama automatically
 - **Try a model** — send one prompt to an installed model from the app and see the answer stream in, with time to first token, tokens per second, prompt speed and load time
+- **Turkish readme summary** — an installed model sums up a model's readme in Turkish: strengths, license, recommended uses and caveats. The summary is saved and flagged when the readme changes
 - **Disk cleanup** — lists leftover staging folders, blobs no model uses and models you haven't run in a while, shows how much space each frees, and removes the selected ones in one click
 - **Dashboard** — host CPU, memory and disk, Ollama status and loaded models
 - **Move models between computers** — export a model to a folder, copy it on a USB drive, and install it on another machine
