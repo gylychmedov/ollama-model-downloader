@@ -27,23 +27,23 @@ Resumable downloader and installer for Ollama models, built for unstable connect
 open http://localhost:3470
 ```
 
-`start.sh` starts Docker Desktop if it isn't running, rebuilds and recreates only the containers that changed, then waits until the backend is healthy. It reads an optional `.env` file for the variables below.
+`start.sh` runs everything natively, without Docker. It installs Go, Node and Postgres with Homebrew if they are missing, starts the local Postgres server if it isn't running, and creates the project's own role and database (`ai_model_downloader`) so it doesn't clash with other projects on the same server. It then builds the backend and frontend and starts one server that serves both the UI and `/api`. `./stop.sh` stops it, and logs go to `backend/bin/server.log`. It reads an optional `.env` file for the variables below.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `OLLAMA_MODELS_DIR` | `~/.ollama/models` | Ollama models directory (mounted into the backend) |
+| `OLLAMA_MODELS_DIR` | `~/.ollama/models` | Ollama models directory |
 | `DOWNLOAD_CONNECTIONS` | `4` | Parallel connections per blob |
-| `WEB_PORT` | `3470` | Frontend port |
-| `API_PORT` | `8470` | Backend port |
-| `DB_PORT` | `5470` | Postgres port |
-| `REVEAL_PORT` | `8471` | Host reveal helper port (loopback only) |
-| `OLLAMA_URL` | `http://host.docker.internal:11434` | Ollama server, used by the dashboard to show loaded models |
+| `WEB_PORT` | `3470` | App port (UI and API) |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `ai_model_downloader` | Database, role and password created on the local Postgres |
+| `PGHOST` / `PGPORT` | `localhost` / `5432` | Local Postgres server |
+| `DATABASE_URL` | built from the values above | Overrides the connection string |
+| `OLLAMA_URL` | `http://localhost:11434` | Ollama server, used by the dashboard to show loaded models |
 
 Partial files are stored in `<models dir>/.downloader-staging/<id>/`. Because this is on the same disk as Ollama's store, installing is an instant rename rather than a copy.
 
-**Notifications** are set up on the Downloads page. Browser notifications are per browser and only work while a tab is open on `localhost` or https. macOS notifications are sent by the backend through the host helper, so they arrive with the browser closed. Turn on one or the other to avoid getting each alert twice. **Install automatically** installs every finished download; updates of installed models are always installed automatically.
+**Notifications** are set up on the Downloads page. Browser notifications are per browser and only work while a tab is open on `localhost` or https. macOS notifications are sent by the backend, so they arrive with the browser closed. Turn on one or the other to avoid getting each alert twice. **Install automatically** installs every finished download; updates of installed models are always installed automatically.
 
-**Show in Finder** opens the staging folder, or after install selects the model's manifest. The backend runs in Docker and can't open Finder or show notifications itself, so `start.sh` builds and starts a small host process (`backend/cmd/reveal-helper`) on `127.0.0.1:$REVEAL_PORT`. The helper only opens paths inside the models dir. When you run the backend natively without `REVEAL_URL`, it opens the file manager directly.
+**Show in Finder** opens the staging folder, or after install selects the model's manifest. It only opens paths inside the models dir.
 
 ## Move a model to another computer
 
@@ -56,9 +56,10 @@ Install checks every blob with sha256, so a bad USB copy gets caught. It then mo
 ## Development
 
 ```bash
-docker compose up -d db
-cd backend && go run ./cmd/server          # :8470
-cd frontend && npm install && npm run dev  # :3471, proxies /api to :8470
+./start.sh                                 # once, to create the local database
+./stop.sh
+cd backend && go run ./cmd/server          # :3470
+cd frontend && npm install && npm run dev  # :3471, proxies /api to :3470
 ```
 
 ## API
