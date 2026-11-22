@@ -12,10 +12,11 @@ import (
 )
 
 type chatEvent struct {
-	Type  string        `json:"type"`
-	Text  string        `json:"text,omitempty"`
-	Stats *ollama.Stats `json:"stats,omitempty"`
-	Error string        `json:"error,omitempty"`
+	Type   string         `json:"type"`
+	Text   string         `json:"text,omitempty"`
+	Stats  *ollama.Stats  `json:"stats,omitempty"`
+	Memory *ollama.Loaded `json:"memory,omitempty"`
+	Error  string         `json:"error,omitempty"`
 }
 
 // chat runs one prompt against an installed model and streams NDJSON events: thinking, token, done or error.
@@ -58,5 +59,5 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	_ = send(chatEvent{Type: "done", Stats: &stats})
+	_ = send(chatEvent{Type: "done", Stats: &stats, Memory: s.loadedModel(r.Context(), body.Model, body.Tag)})
 }

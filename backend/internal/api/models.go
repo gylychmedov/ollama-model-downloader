@@ -47,6 +47,17 @@ func (s *Server) deleteInstalled(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]int64{"freedBytes": freed})
 }
 
+// loadedModel returns Ollama's memory entry for a model, or nil when it is not loaded.
+func (s *Server) loadedModel(ctx context.Context, model, tag string) *ollama.Loaded {
+	name := ollamaName(model, tag)
+	for _, l := range s.ollama.Status(ctx).Loaded {
+		if l.Name == name || l.Name == model+":"+tag {
+			return &l
+		}
+	}
+	return nil
+}
+
 // removeModel unloads a model from Ollama, deletes it and the blobs only it used, and forgets its download.
 func (s *Server) removeModel(ctx context.Context, model, tag string, keep map[string]bool) (int64, error) {
 	name := ollamaName(model, tag)
