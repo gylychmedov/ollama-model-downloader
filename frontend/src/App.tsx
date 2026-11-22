@@ -58,7 +58,7 @@ function Header() {
         className={`relative mx-auto flex items-center justify-between gap-4 overflow-hidden border backdrop-blur-xl ${ease} ${
           scrolled
             ? "h-14 max-w-4xl rounded-full border-white/10 bg-zinc-900/75 px-3 shadow-2xl shadow-black/50"
-            : "h-16 max-w-full rounded-none border-transparent bg-transparent px-1 sm:px-3 lg:px-7"
+            : "h-16 max-w-[108rem] rounded-none border-transparent bg-transparent px-1 sm:px-3"
         }`}
       >
         <NavLink to="/" className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export default function App() {
         <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:24px_24px]" />
       </div>
       <Header />
-      <main className="w-full px-4 py-10 sm:px-6 lg:px-10">
+      <main className="mx-auto w-full max-w-[108rem] px-4 py-10 sm:px-6">
         <Routes>
           <Route path="/" element={<LibraryPage />} />
           <Route path="/m/:ns/:name" element={<ModelPage />} />

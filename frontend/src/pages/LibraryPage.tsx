@@ -197,7 +197,7 @@ export default function LibraryPage() {
       {error && <EmptyState icon="!" title="Could not load models">{(error as Error).message}</EmptyState>}
       {models && models.length === 0 && <EmptyState icon={<IconSearch />} title="No models found">Try another search term.</EmptyState>}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[1900px]:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {isLoading && Array.from({ length: 9 }, (_, i) => <SkeletonCard key={i} />)}
         {models?.map((m) => <ModelCard key={m.name} m={m} installed={installedModels.has(m.name)} />)}
       </div>
