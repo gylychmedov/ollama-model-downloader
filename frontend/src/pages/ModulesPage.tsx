@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useEvals, useInstalledModels, useTransfers } from "../lib/hooks";
 import { Card } from "../components/ui";
-import { IconArrowRight, IconChat, IconScale, IconUpload, IconUsb } from "../components/icons";
+import { IconArrowRight, IconChat, IconColumns, IconScale, IconUpload, IconUsb } from "../components/icons";
 
 type Accent = { tile: string; glow: string };
 
 const accents: Record<string, Accent> = {
   emerald: { tile: "from-emerald-400 to-teal-600 shadow-emerald-500/30", glow: "bg-emerald-500/20" },
   amber: { tile: "from-amber-300 to-orange-600 shadow-orange-500/30", glow: "bg-orange-500/20" },
+  purple: { tile: "from-fuchsia-400 to-purple-600 shadow-purple-500/30", glow: "bg-purple-500/20" },
   sky: { tile: "from-sky-400 to-indigo-600 shadow-indigo-500/30", glow: "bg-indigo-500/20" },
 };
 
@@ -73,8 +74,9 @@ export default function ModulesPage() {
       <h1 className="text-4xl font-semibold tracking-tight">Modules</h1>
       <p className="mt-2 text-zinc-400">Tools for your installed models.</p>
 
-      <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <LinkModule to="/chat" accent={accents.emerald} icon={<IconChat />} title="Try" line="Chat with a model and see its speed." value={n(models?.length)} label="models ready" />
+        <LinkModule to="/compare" accent={accents.purple} icon={<IconColumns />} title="Compare" line="Race two or three models on one prompt." value={n(models?.length)} label="models to pick from" />
         <LinkModule to="/evals" accent={accents.amber} icon={<IconScale />} title="Judge" line="Score models on your own questions." value={n(evals?.cases.length)} label="questions" />
         <div className="group">
           <Shell accent={accents.sky} icon={<IconUsb />} title="Copy & install" line="Move models between computers.">

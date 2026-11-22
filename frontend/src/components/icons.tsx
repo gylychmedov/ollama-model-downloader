@@ -58,3 +58,4 @@ export const IconScale = base(<><path d="M12 4v16M8 20h8" /><path d="M5 7h14" />
 export const IconPencil = base(<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13 7 4 4" /></>);
 export const IconPuzzle = base(<path d="M10 4a2 2 0 0 1 4 0v2h4v4h-2a2 2 0 0 0 0 4h2v4h-4v-2a2 2 0 0 0-4 0v2H6v-4h2a2 2 0 0 0 0-4H6V6h4z" />);
 export const IconPlus = base(<path d="M12 5v14M5 12h14" />);
+export const IconColumns = base(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 4v16" /></>);

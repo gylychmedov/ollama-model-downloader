@@ -8,6 +8,7 @@ import InstalledModelPage from "./pages/InstalledModelPage";
 import DashboardPage from "./pages/DashboardPage";
 import CleanupPage from "./pages/CleanupPage";
 import ChatPage from "./pages/ChatPage";
+import ComparePage from "./pages/ComparePage";
 import EvalsPage from "./pages/EvalsPage";
 import ModulesPage from "./pages/ModulesPage";
 import { useDownloads, useInstalled, useTransfers } from "./lib/hooks";
@@ -26,7 +27,7 @@ function Header() {
   const speed = active.reduce((s, d) => s + (d.live?.speed ?? 0), 0);
   const { theme, toggle } = useTheme();
   const { pathname } = useLocation();
-  const inModules = ["/modules", "/chat", "/evals"].includes(pathname);
+  const inModules = ["/modules", "/chat", "/compare", "/evals"].includes(pathname);
 
   const tab = ({ isActive }: { isActive: boolean }) =>
     `relative flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition ${
@@ -158,6 +159,7 @@ export default function App() {
           <Route path="/cleanup" element={<CleanupPage />} />
           <Route path="/modules" element={<ModulesPage />} />
           <Route path="/chat" element={<ChatPage />} />
+          <Route path="/compare" element={<ComparePage />} />
           <Route path="/evals" element={<EvalsPage />} />
         </Routes>
       </main>
