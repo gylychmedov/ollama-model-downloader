@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Dashboard, type Download, type LiveStats, type Settings, type TransferStatus } from "./api";
+import { api, type Dashboard, type EvalCaseInput, type Download, type LiveStats, type Settings, type TransferStatus } from "./api";
 
 const ACTIVE: Download["status"][] = ["downloading", "installing"];
 
@@ -160,4 +160,18 @@ export function useSaveSettings() {
     },
     onSuccess: (v) => qc.setQueryData(["settings"], v),
   });
+}
+
+export function useEvals() {
+  return useQuery({ queryKey: ["evals"], queryFn: api.evals });
+}
+
+export function useEvalActions() {
+  const qc = useQueryClient();
+  const opts = { onError: (e: Error) => alert(e.message), onSettled: () => qc.invalidateQueries({ queryKey: ["evals"] }) };
+  return {
+    save: useMutation({ mutationFn: (c: EvalCaseInput) => api.saveEvalCase(c), ...opts }),
+    remove: useMutation({ mutationFn: api.deleteEvalCase, ...opts }),
+    clear: useMutation({ mutationFn: (model?: string) => api.clearEvalResults(model), ...opts }),
+  };
 }

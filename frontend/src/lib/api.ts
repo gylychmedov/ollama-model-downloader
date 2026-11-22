@@ -223,6 +223,11 @@ export const api = {
   saveSettings: (v: Settings) => request<Settings>("/settings", { method: "PUT", body: JSON.stringify(v) }),
   testNotification: () => request<void>("/settings/test-notification", { method: "POST" }),
   removeTransfer: (name: string) => request<void>(`/transfers/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  evals: () => request<Evals>("/evals"),
+  saveEvalCase: (c: EvalCaseInput) =>
+    request<EvalCase>(c.id ? `/evals/cases/${c.id}` : "/evals/cases", { method: c.id ? "PUT" : "POST", body: JSON.stringify(c) }),
+  deleteEvalCase: (id: number) => request<void>(`/evals/cases/${id}`, { method: "DELETE" }),
+  clearEvalResults: (model = "") => request<void>(`/evals/results?model=${encodeURIComponent(model)}`, { method: "DELETE" }),
 };
 
 /** Uploads one file of a model folder. Uses XHR because fetch has no upload progress. */
@@ -342,4 +347,33 @@ export const streamPlayground = (
   signal: AbortSignal,
 ) => streamNDJSON("/playground", { model, tag, messages, tools }, onEvent, signal);
 
-export const chatHref =(model: string, tag: string) => `/chat?model=${encodeURIComponent(model)}&tag=${encodeURIComponent(tag)}`;
+export type EvalCase = { id: number; category: string; question: string; expected: string; createdAt: string };
+
+export type EvalCaseInput = { id?: number; category: string; question: string; expected: string };
+
+export type EvalResult = {
+  caseId: number;
+  model: string;
+  answer: string;
+  score: number;
+  reason: string;
+  judge: string;
+  answerMs: number;
+  createdAt: string;
+};
+
+export type Evals = { cases: EvalCase[]; results: EvalResult[] };
+
+export type EvalEvent =
+  | { type: "start"; caseId: number; model: string; phase: "answer" | "judge" }
+  | { type: "result"; result: EvalResult }
+  | { type: "skip"; caseId: number; model: string; error: string }
+  | { type: "done" }
+  | { type: "error"; error: string };
+
+type ModelRef = { model: string; tag: string };
+
+export const streamEvals = (models: ModelRef[], judge: ModelRef, caseIds: number[], onEvent: (e: EvalEvent) => void, signal: AbortSignal) =>
+  streamNDJSON("/evals/run", { models, judge, caseIds }, onEvent, signal);
+
+export const chatHref = (model: string, tag: string) => `/chat?model=${encodeURIComponent(model)}&tag=${encodeURIComponent(tag)}`;

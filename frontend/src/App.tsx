@@ -8,6 +8,7 @@ import InstalledModelPage from "./pages/InstalledModelPage";
 import DashboardPage from "./pages/DashboardPage";
 import CleanupPage from "./pages/CleanupPage";
 import ChatPage from "./pages/ChatPage";
+import EvalsPage from "./pages/EvalsPage";
 import { useDownloads, useInstalled, useTransfers } from "./lib/hooks";
 import { formatBytes } from "./lib/format";
 import { IconBox, IconChat, IconDownload, IconGauge, IconGrid, IconMoon, IconSun } from "./components/icons";
@@ -153,6 +154,7 @@ export default function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/cleanup" element={<CleanupPage />} />
           <Route path="/chat" element={<ChatPage />} />
+          <Route path="/evals" element={<EvalsPage />} />
         </Routes>
       </main>
     </div>

@@ -15,6 +15,7 @@ Resumable downloader and installer for Ollama models, built for unstable connect
 - **Notifications** — a browser or macOS notification when a download finishes, fails or gets installed, and an option to install into Ollama automatically
 - **Try a model** — send one prompt to an installed model from the app and see the answer stream in, with time to first token, tokens per second, prompt speed and load time
 - **Vision and tool calling test area** — on an installed model's page, models with the vision capability take dragged, pasted or chosen images and answer questions about them, and models with tools get an editable function definition with ready examples; the app shows the call and its arguments, lets you edit a sample result and sends it back for the final answer
+- **LLM-as-judge quality test** — write your own questions with expected answers, grouped by category. The models you pick answer them, a larger judge model scores each answer from 1 to 10 with a short reason, and a scoreboard shows each model's average per category with the best one starred
 - **Turkish readme summary** — an installed model sums up a model's readme in Turkish: strengths, license, recommended uses and caveats. The summary is saved and flagged when the readme changes
 - **Disk cleanup** — lists leftover staging folders, blobs no model uses and models you haven't run in a while, shows how much space each frees, and removes the selected ones in one click
 - **Dashboard** — host CPU, memory and disk, Ollama status and loaded models
