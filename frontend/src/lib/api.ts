@@ -317,4 +317,29 @@ export type SummaryEvent =
 export const streamSummary = (name: string, model: string, tag: string, onEvent: (e: SummaryEvent) => void, signal: AbortSignal) =>
   streamNDJSON(`/models/${name}/summary`, { model, tag }, onEvent, signal);
 
-export const chatHref = (model: string, tag: string) => `/chat?model=${encodeURIComponent(model)}&tag=${encodeURIComponent(tag)}`;
+export type ToolCall = { function: { name: string; arguments: Record<string, unknown> } };
+
+export type PlaygroundMessage = {
+  role: "system" | "user" | "assistant" | "tool";
+  content: string;
+  images?: string[];
+  tool_calls?: ToolCall[];
+  tool_name?: string;
+};
+
+export type PlaygroundEvent =
+  | { type: "token" | "thinking"; text: string }
+  | { type: "tool_call"; call: ToolCall }
+  | { type: "done"; stats: ChatStats }
+  | { type: "error"; error: string };
+
+export const streamPlayground = (
+  model: string,
+  tag: string,
+  messages: PlaygroundMessage[],
+  tools: unknown[] | undefined,
+  onEvent: (e: PlaygroundEvent) => void,
+  signal: AbortSignal,
+) => streamNDJSON("/playground", { model, tag, messages, tools }, onEvent, signal);
+
+export const chatHref =(model: string, tag: string) => `/chat?model=${encodeURIComponent(model)}&tag=${encodeURIComponent(tag)}`;

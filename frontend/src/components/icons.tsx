@@ -52,3 +52,5 @@ export const IconBell = base(<><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
 export const IconChat = base(<><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" /><path d="M8 9.5h8M8 12.5h5" /></>);
 export const IconStop = base(<rect x="6" y="6" width="12" height="12" rx="2" />);
 export const IconSparkle = base(<><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z" /><path d="M19 15v4M17 17h4" /></>);
+export const IconX = base(<path d="M6 6l12 12M18 6 6 18" />);
+export const IconImage = base(<><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></>);

@@ -6,6 +6,7 @@ import { formatBytes } from "../lib/format";
 import { useDashboard, useInstalledDetail, useLiveStats } from "../lib/hooks";
 import { fitStyles, formatTokens, memoryFit, strengths } from "../lib/insights";
 import { CapabilityBadge, Card, EmptyState, ModelAvatar } from "../components/ui";
+import ModelPlayground from "../components/ModelPlayground";
 import DeleteModelButton from "../components/DeleteModelButton";
 import UpdateButton, { UpdateBadge } from "../components/UpdateButton";
 import { IconAlert, IconArrowLeft, IconBolt, IconChat, IconChevronDown, IconExternal, IconStar, IconTerminal } from "../components/icons";
@@ -122,6 +123,13 @@ export default function InstalledModelPage() {
               </Card>
             ))}
           </div>
+        </>
+      )}
+
+      {(caps.includes("vision") || caps.includes("tools")) && (
+        <>
+          <h2 className={heading}>Test area</h2>
+          <ModelPlayground key={full} model={model} tag={tag} caps={caps} />
         </>
       )}
 
