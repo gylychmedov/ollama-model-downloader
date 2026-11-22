@@ -183,9 +183,6 @@ function SystemCard({ d }: { d: Dashboard }) {
           </div>
         </div>
       )}
-      {s.source === "container" && (
-        <p className="mt-3 text-xs text-amber-300/80">Showing the Docker VM, not your Mac. Re-run ./start.sh to start the host helper.</p>
-      )}
     </Card>
   );
 }

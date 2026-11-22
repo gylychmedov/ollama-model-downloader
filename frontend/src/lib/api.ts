@@ -112,13 +112,12 @@ export type SystemInfo = {
   memoryAvailable: number;
   diskTotal: number;
   diskFree: number;
-  source: "host" | "container";
 };
 
 export type LoadedModel = { name: string; size: number; size_vram: number; expires_at: string; context_length?: number };
 
 export type LiveStats = {
-  system: Pick<SystemInfo, "memoryTotal" | "memoryAvailable" | "diskTotal" | "diskFree" | "source">;
+  system: Pick<SystemInfo, "memoryTotal" | "memoryAvailable" | "diskTotal" | "diskFree">;
   ollama: Dashboard["ollama"];
   staging: number;
 };

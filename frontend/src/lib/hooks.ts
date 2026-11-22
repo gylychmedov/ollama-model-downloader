@@ -77,7 +77,7 @@ export function useLiveStats() {
       qc.setQueryData<Dashboard>(["dashboard"], (old) =>
         old && {
           ...old,
-          system: { ...old.system, ...live.system, source: old.system.source === "host" ? live.system.source : old.system.source },
+          system: { ...old.system, ...live.system },
           ollama: live.ollama,
           storage: { ...old.storage, staging: live.staging },
         },

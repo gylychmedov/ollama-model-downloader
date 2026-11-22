@@ -26,7 +26,6 @@ export function MachineSummary({ system }: { system: SystemInfo }) {
       <span className="inline-flex items-center gap-1.5 text-zinc-400">
         <IconCpu /> {system.cpu || system.arch} · {gb(system.memoryTotal)} RAM · {system.cores} cores · {formatBytes(system.diskFree)} free
       </span>
-      {system.source === "container" && <span className="text-amber-300/80">Docker VM values — run ./start.sh for real hardware</span>}
     </div>
   );
 }
