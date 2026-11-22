@@ -48,6 +48,8 @@ func New(cfg config.Config, s *store.Store, lib *library.Client, reg *registry.C
 	mux.HandleFunc("GET /api/library", srv.library)
 	mux.HandleFunc("GET /api/models/{ns}/{name}", srv.info)
 	mux.HandleFunc("GET /api/models/{ns}/{name}/tags", srv.tags)
+	mux.HandleFunc("GET /api/models/{ns}/{name}/summary", srv.getSummary)
+	mux.HandleFunc("POST /api/models/{ns}/{name}/summary", srv.summarize)
 	mux.HandleFunc("GET /api/installed", srv.installed)
 	mux.HandleFunc("GET /api/installed/models", srv.installedModels)
 	mux.HandleFunc("GET /api/installed/detail", srv.installedDetail)
