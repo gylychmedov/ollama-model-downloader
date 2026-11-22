@@ -14,6 +14,7 @@ Resumable downloader and installer for Ollama models, built for unstable connect
 - **Model library** — see installed models with size, family, quantization and architecture, and delete ones you no longer need
 - **Notifications** — a browser or macOS notification when a download finishes, fails or gets installed, and an option to install into Ollama automatically
 - **Try a model** — send one prompt to an installed model from the app and see the answer stream in, with time to first token, tokens per second, prompt speed and load time
+- **Vision and tool calling test area** — on an installed model's page, models with the vision capability take dragged, pasted or chosen images and answer questions about them, and models with tools get an editable function definition with ready examples; the app shows the call and its arguments, lets you edit a sample result and sends it back for the final answer
 - **Turkish readme summary** — an installed model sums up a model's readme in Turkish: strengths, license, recommended uses and caveats. The summary is saved and flagged when the readme changes
 - **Disk cleanup** — lists leftover staging folders, blobs no model uses and models you haven't run in a while, shows how much space each frees, and removes the selected ones in one click
 - **Dashboard** — host CPU, memory and disk, Ollama status and loaded models
@@ -77,6 +78,7 @@ cd frontend && npm install && npm run dev  # :3471, proxies /api to :3470
 | GET | `/api/cleanup?days=30` | Reclaimable items: unfinished downloads, orphaned blobs, and models unused for `days` |
 | POST | `/api/cleanup` | `{"ids":["blob:sha256:…"],"days":30}`, deletes the items that are still eligible after a fresh scan |
 | POST | `/api/chat` | `{"model":"library/gemma3","tag":"27b","prompt":"…"}`, streams NDJSON events: `token`, `thinking`, then `done` with timings, or `error` |
+| POST | `/api/playground` | `{"model":"library/gemma3","tag":"4b","messages":[{"role":"user","content":"…","images":["<base64>"]}],"tools":[…]}`, runs one chat turn with images or tools and streams NDJSON events: `token`, `thinking`, `tool_call`, then `done` with timings, or `error` |
 | GET | `/api/dashboard` | Host CPU, memory and disk, Ollama status, storage used and installed models |
 | POST | `/api/installed/export` | `{"model":"library/gemma3","tag":"27b"}`, prepares a transfer folder and reveals it |
 | GET | `/api/transfers` | Transfer folder path and the model folders in it |
