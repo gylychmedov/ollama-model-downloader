@@ -28,7 +28,7 @@ func Load() Config {
 	}
 	return Config{
 		Addr:         env("ADDR", ":3470"),
-		DatabaseURL:  env("DATABASE_URL", "postgres://ollama:ollama@localhost:5470/downloader?sslmode=disable"),
+		DatabaseURL:  env("DATABASE_URL", "postgres://ai_model_downloader:ai_model_downloader@localhost:5432/ai_model_downloader?sslmode=disable"),
 		ModelsDir:    models,
 		WebDir:       os.Getenv("WEB_DIR"),
 		StagingDir:   env("STAGING_DIR", filepath.Join(models, ".downloader-staging")),

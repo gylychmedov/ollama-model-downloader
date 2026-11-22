@@ -17,10 +17,11 @@ wait_for() {
   done
 }
 
-install_brew_package() {
+need() {
+  command -v "$1" >/dev/null && return
   command -v brew >/dev/null || fail "$1 is missing and Homebrew is not installed. Install $1 manually."
-  info "Installing $1 via Homebrew..."
-  brew install "${@:2}"
+  info "Installing $2 via Homebrew..."
+  brew install "$2"
 }
 
 # --- .env ---
@@ -30,82 +31,96 @@ fi
 export OLLAMA_MODELS_DIR="${OLLAMA_MODELS_DIR:-$HOME/.ollama/models}"
 export DOWNLOAD_CONNECTIONS="${DOWNLOAD_CONNECTIONS:-4}"
 export WEB_PORT="${WEB_PORT:-3470}"
-export API_PORT="${API_PORT:-8470}"
-export DB_PORT="${DB_PORT:-5470}"
-export REVEAL_PORT="${REVEAL_PORT:-8471}"
+export DB_NAME="${DB_NAME:-ai_model_downloader}"
+export DB_USER="${DB_USER:-ai_model_downloader}"
+export DB_PASSWORD="${DB_PASSWORD:-ai_model_downloader}"
+export PGHOST="${PGHOST:-localhost}"
+export PGPORT="${PGPORT:-5432}"
+export DATABASE_URL="${DATABASE_URL:-postgres://$DB_USER:$DB_PASSWORD@$PGHOST:$PGPORT/$DB_NAME?sslmode=disable}"
 
-# --- Docker ---
-command -v docker >/dev/null || install_brew_package docker --cask docker
-if ! docker info >/dev/null 2>&1; then
-  info "Starting Docker Desktop..."
-  open -a Docker 2>/dev/null || fail "Could not start Docker. Start it manually and re-run."
-  wait_for 120 docker info || fail "Docker did not start within 2 minutes."
+BIN_DIR="$ROOT_DIR/backend/bin"
+PID_FILE="$BIN_DIR/server.pid"
+LOG_FILE="$BIN_DIR/server.log"
+mkdir -p "$BIN_DIR"
+
+# --- Tools ---
+need go go
+need npm node
+need psql postgresql@17
+command -v ollama >/dev/null || warn "Ollama is not installed. Downloads work, but you need Ollama to run installed models (brew install ollama)."
+
+# --- Postgres (shared local server, project-specific role and database) ---
+if ! pg_isready -q -h "$PGHOST" -p "$PGPORT"; then
+  info "Starting local Postgres..."
+  pg_bin="$(dirname "$(readlink -f "$(command -v psql)")")"
+  formula="$(basename "$(dirname "$(dirname "$pg_bin")")")"
+  pg_data="${PGDATA:-$(brew --prefix 2>/dev/null || echo /opt/homebrew)/var/$formula}"
+  if ! HOMEBREW_NO_AUTO_UPDATE=1 brew services start "$formula" >/dev/null 2>&1; then
+    [[ -d "$pg_data" ]] || fail "Postgres is not running on $PGHOST:$PGPORT and no data dir was found at $pg_data. Set PGDATA in .env."
+    "$pg_bin/pg_ctl" -D "$pg_data" -l "$pg_data/server.log" start >/dev/null
+  fi
+  wait_for 30 pg_isready -h "$PGHOST" -p "$PGPORT" || fail "Postgres did not start on $PGHOST:$PGPORT."
 fi
-docker compose version >/dev/null 2>&1 || fail "'docker compose' plugin is not available."
+
+psql_admin() { psql -h "$PGHOST" -p "$PGPORT" -d postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
+if [[ "$(psql_admin -c "SELECT 1 FROM pg_roles WHERE rolname = '$DB_USER'")" != "1" ]]; then
+  info "Creating Postgres role $DB_USER..."
+  psql_admin -c "CREATE ROLE \"$DB_USER\" LOGIN PASSWORD '$DB_PASSWORD'"
+fi
+if [[ "$(psql_admin -c "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'")" != "1" ]]; then
+  info "Creating Postgres database $DB_NAME..."
+  psql_admin -c "CREATE DATABASE \"$DB_NAME\" OWNER \"$DB_USER\""
+fi
 
 # --- Ollama models dir ---
-command -v ollama >/dev/null || warn "Ollama is not installed. Downloads work, but you need Ollama to run installed models (brew install ollama)."
 mkdir -p "$OLLAMA_MODELS_DIR"
 info "Ollama models dir: $OLLAMA_MODELS_DIR"
 
-# --- Ports ---
-OUR_PORTS="$(docker compose ps --format json 2>/dev/null | tr -d ' ' || true)"
-for port in "$WEB_PORT" "$API_PORT" "$DB_PORT" "$REVEAL_PORT"; do
-  [[ "$port" == "$REVEAL_PORT" && -f backend/bin/reveal-helper.pid ]] && continue
-  if lsof -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1 && [[ "$OUR_PORTS" != *"\"PublishedPort\":$port,"* ]]; then
-    fail "Port $port is already in use by another process. Set a different one in .env (WEB_PORT / API_PORT / DB_PORT)."
-  fi
-done
-
-# --- Reveal helper (host process so "Show in folder" can open Finder) ---
-HELPER_BIN="$ROOT_DIR/backend/bin/reveal-helper"
-HELPER_PID="$ROOT_DIR/backend/bin/reveal-helper.pid"
-if [[ -f "$HELPER_PID" ]]; then
-  kill "$(cat "$HELPER_PID")" 2>/dev/null || true
-  rm -f "$HELPER_PID"
+# --- Stop a previous run ---
+if [[ -f "$PID_FILE" ]]; then
+  kill "$(cat "$PID_FILE")" 2>/dev/null && wait_for 20 bash -c "! kill -0 $(cat "$PID_FILE")" || true
+  rm -f "$PID_FILE"
 fi
-info "Building reveal helper..."
-mkdir -p "$ROOT_DIR/backend/bin"
-case "$(uname -m)" in arm64|aarch64) GOARCH=arm64 ;; *) GOARCH=amd64 ;; esac
-if docker run --rm -v "$ROOT_DIR/backend":/src -v reveal-helper-gocache:/root/.cache -v reveal-helper-gomod:/go/pkg/mod -w /src \
-    -e CGO_ENABLED=0 -e GOOS="$(uname -s | tr '[:upper:]' '[:lower:]')" -e GOARCH="$GOARCH" \
-    golang:1.26-alpine go build -trimpath -o bin/reveal-helper ./cmd/reveal-helper; then
-  nohup "$HELPER_BIN" >"$ROOT_DIR/backend/bin/reveal-helper.log" 2>&1 &
-  echo $! >"$HELPER_PID"
-else
-  warn "Could not build the reveal helper. 'Show in folder' will not work."
+if lsof -iTCP:"$WEB_PORT" -sTCP:LISTEN -t >/dev/null 2>&1; then
+  fail "Port $WEB_PORT is already in use by another process. Set a different WEB_PORT in .env."
 fi
 
-info "Building and starting containers (only changed ones are recreated)..."
-docker compose up -d --build --remove-orphans
+# --- Build ---
+info "Building backend..."
+(cd backend && go build -trimpath -o bin/server ./cmd/server)
 
-info "Waiting for backend..."
+info "Building frontend..."
+if [[ ! -d frontend/node_modules || frontend/package-lock.json -nt frontend/node_modules ]]; then
+  (cd frontend && npm ci --no-audit --no-fund)
+fi
+(cd frontend && npm run build >/dev/null)
+
+# --- Run ---
+info "Starting server..."
+ADDR=":$WEB_PORT" WEB_DIR="$ROOT_DIR/frontend/dist" nohup "$BIN_DIR/server" >"$LOG_FILE" 2>&1 &
+echo $! >"$PID_FILE"
+
 backend_ready() {
-  curl -sf http://localhost:$API_PORT/api/health >/dev/null && return 0
-  [[ "$(docker compose ps -a --format '{{.State}}' backend)" == "running" ]] || return 2
+  curl -sf "http://localhost:$WEB_PORT/api/health" >/dev/null && return 0
+  kill -0 "$(cat "$PID_FILE")" 2>/dev/null || return 2
   return 1
 }
-
 elapsed=0
 until backend_ready; do
   status=$?
-  if (( status == 2 )) || (( elapsed >= 120 )); then
-    docker compose logs --tail 50 backend
-    fail "Backend did not become healthy. Check: docker compose logs -f backend"
+  if (( status == 2 )) || (( elapsed >= 60 )); then
+    tail -n 50 "$LOG_FILE"
+    fail "Server did not become healthy. Check: tail -f $LOG_FILE"
   fi
-  sleep 2; elapsed=$((elapsed + 2))
+  sleep 1; elapsed=$((elapsed + 1))
 done
 
 LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
 
 info "Ready!"
 echo
-echo "   Frontend (this Mac):  http://localhost:$WEB_PORT"
-echo "   Backend  (this Mac):  http://localhost:$API_PORT/api/health"
-if [[ -n "$LAN_IP" ]]; then
-  echo
-  echo "   Frontend (network):   http://$LAN_IP:$WEB_PORT"
-fi
+echo "   This Mac:  http://localhost:$WEB_PORT"
+[[ -n "$LAN_IP" ]] && echo "   Network:   http://$LAN_IP:$WEB_PORT"
 echo
-echo "   Logs:  docker compose logs -f"
-echo "   Stop:  docker compose down && kill \$(cat backend/bin/reveal-helper.pid)"
+echo "   Logs:  tail -f backend/bin/server.log"
+echo "   Stop:  ./stop.sh"
