@@ -273,7 +273,7 @@ export type ChatStats = {
 
 export type ChatEvent =
   | { type: "token" | "thinking"; text: string }
-  | { type: "done"; stats: ChatStats }
+  | { type: "done"; stats: ChatStats; memory?: LoadedModel }
   | { type: "error"; error: string };
 
 async function streamNDJSON<E>(path: string, body: unknown, onEvent: (e: E) => void, signal: AbortSignal) {

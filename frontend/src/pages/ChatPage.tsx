@@ -1,37 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { displayName, streamChat, type ChatStats } from "../lib/api";
+import { displayName } from "../lib/api";
+import { SAMPLES, idleRun, runChat, runMetrics, secs, type Run } from "../lib/chatRun";
 import { formatBytes } from "../lib/format";
 import { useInstalledModels } from "../lib/hooks";
 import { Card, EmptyState, ModelAvatar, PageHero } from "../components/ui";
 import { IconAlert, IconArrowLeft, IconBolt, IconBrain, IconChat, IconChevronDown, IconClock, IconPlay, IconStop } from "../components/icons";
 
 const btn = "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:opacity-50";
-
-const SAMPLES = [
-  "Explain what a transformer model is in three sentences.",
-  "Write a Python function that checks whether a string is a palindrome.",
-  "İstanbul hakkında kısa bir paragraf yaz.",
-  "List five creative names for a coffee shop.",
-];
-
-type Run = {
-  status: "idle" | "running" | "done" | "error" | "stopped";
-  text: string;
-  thinking: string;
-  chunks: number;
-  startedAt: number;
-  firstAt: number;
-  endedAt: number;
-  stats?: ChatStats;
-  error?: string;
-};
-
-const idle: Run = { status: "idle", text: "", thinking: "", chunks: 0, startedAt: 0, firstAt: 0, endedAt: 0 };
-
-function secs(ms: number) {
-  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
-}
 
 function Stat({ label, value, hint, icon, accent }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode; accent?: boolean }) {
   return (
@@ -46,7 +22,7 @@ export default function ChatPage() {
   const { data: models, isLoading } = useInstalledModels();
   const [params, setParams] = useSearchParams();
   const [prompt, setPrompt] = useState("");
-  const [run, setRun] = useState<Run>(idle);
+  const [run, setRun] = useState<Run>(idleRun);
   const [showThinking, setShowThinking] = useState(false);
   const [now, setNow] = useState(0);
   const abort = useRef<AbortController | null>(null);
@@ -70,32 +46,9 @@ export default function ChatPage() {
     if (!selected || !prompt.trim() || running) return;
     const ctrl = new AbortController();
     abort.current = ctrl;
-    const t0 = performance.now();
-    setNow(t0);
+    setNow(performance.now());
     setShowThinking(false);
-    setRun({ ...idle, status: "running", startedAt: t0 });
-    try {
-      await streamChat(selected.model, selected.tag, prompt, (e) => {
-        setRun((r) => {
-          const at = performance.now();
-          if ("text" in e) {
-            return {
-              ...r,
-              text: e.type === "token" ? r.text + e.text : r.text,
-              thinking: e.type === "thinking" ? r.thinking + e.text : r.thinking,
-              chunks: r.chunks + 1,
-              firstAt: r.firstAt || at,
-            };
-          }
-          if (e.type === "done") return { ...r, status: "done", stats: e.stats, endedAt: at };
-          return { ...r, status: "error", error: e.error, endedAt: at };
-        });
-      }, ctrl.signal);
-      setRun((r) => (r.status === "running" ? { ...r, status: "error", error: "The stream ended without a result", endedAt: performance.now() } : r));
-    } catch (err) {
-      const stopped = (err as Error).name === "AbortError";
-      setRun((r) => ({ ...r, status: stopped ? "stopped" : "error", error: stopped ? undefined : (err as Error).message, endedAt: performance.now() }));
-    }
+    await runChat(selected.model, selected.tag, prompt, ctrl.signal, setRun);
   };
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-white/5" />;
@@ -106,11 +59,8 @@ export default function ChatPage() {
       </EmptyState>
     );
 
-  const end = run.endedAt || now;
   const s = run.stats;
-  const liveRate = run.firstAt && run.chunks > 1 ? (run.chunks - 1) / ((end - run.firstAt) / 1000) : 0;
-  const firstToken = s?.firstTokenMs ?? (run.firstAt ? run.firstAt - run.startedAt : 0);
-  const waiting = running && !run.firstAt;
+  const { end, liveRate, firstToken, waiting } = runMetrics(run, now);
 
   return (
     <div>
