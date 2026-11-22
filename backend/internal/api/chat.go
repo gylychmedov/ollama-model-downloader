@@ -38,20 +38,10 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/x-ndjson")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("X-Accel-Buffering", "no")
-	w.WriteHeader(http.StatusOK)
-	rc := http.NewResponseController(w)
-	enc := json.NewEncoder(w)
-	send := func(e chatEvent) error {
-		if err := enc.Encode(e); err != nil {
-			return err
-		}
-		return rc.Flush()
-	}
+	stream := ndjson(w)
+	send := func(e chatEvent) error { return stream(e) }
 
-	stats, err := s.ollama.Generate(r.Context(), ollamaName(body.Model, body.Tag), body.Prompt, func(c ollama.Chunk) error {
+	stats, err := s.ollama.Generate(r.Context(), ollama.Request{Model: ollamaName(body.Model, body.Tag), Prompt: body.Prompt}, func(c ollama.Chunk) error {
 		if c.Thinking != "" {
 			if err := send(chatEvent{Type: "thinking", Text: c.Thinking}); err != nil {
 				return err

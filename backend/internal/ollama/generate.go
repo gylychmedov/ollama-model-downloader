@@ -43,11 +43,20 @@ type generateLine struct {
 	EvalDuration       int64  `json:"eval_duration"`
 }
 
+type Request struct {
+	Model   string         `json:"model"`
+	Prompt  string         `json:"prompt"`
+	Format  any            `json:"format,omitempty"`
+	Options map[string]any `json:"options,omitempty"`
+	Stream  bool           `json:"stream"`
+}
+
 var streamClient = &http.Client{}
 
 // Generate streams a single-prompt completion, calling onChunk for each piece of output.
-func (c *Client) Generate(ctx context.Context, model, prompt string, onChunk func(Chunk) error) (Stats, error) {
-	body, _ := json.Marshal(map[string]any{"model": model, "prompt": prompt, "stream": true})
+func (c *Client) Generate(ctx context.Context, r Request, onChunk func(Chunk) error) (Stats, error) {
+	r.Stream = true
+	body, _ := json.Marshal(r)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/api/generate", bytes.NewReader(body))
 	if err != nil {
 		return Stats{}, err
