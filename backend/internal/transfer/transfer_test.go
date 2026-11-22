@@ -1,6 +1,7 @@
 package transfer
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -13,10 +14,13 @@ import (
 
 	"github.com/dagdan/ai-model-downloader/internal/installer"
 	"github.com/dagdan/ai-model-downloader/internal/registry"
-	"github.com/dagdan/ai-model-downloader/internal/reveal"
 )
 
-func noReveal() reveal.Client { return reveal.Client{HelperURL: "http://127.0.0.1:1"} }
+type nopRevealer struct{}
+
+func (nopRevealer) Show(context.Context, string, bool) error { return nil }
+
+func noReveal() Revealer { return nopRevealer{} }
 
 const host = "registry.ollama.ai"
 
@@ -59,7 +63,7 @@ func TestExportThenInstallOnAnotherComputer(t *testing.T) {
 	installModel(t, pc1, "library/gemma3", "27b", "config", "weights-weights-weights")
 	installModel(t, pc2, "library/other", "1b", "config", "other") // shares the config blob
 
-	m1 := New(pc1, pc1, host, noReveal())
+	m1 := New(pc1, host, noReveal())
 	name, err := m1.Export("library/gemma3", "27b")
 	if err != nil || name != "gemma3-27b" {
 		t.Fatalf("export: %q %v", name, err)
@@ -73,12 +77,12 @@ func TestExportThenInstallOnAnotherComputer(t *testing.T) {
 	}
 
 	// "USB stick": copy the folder into computer 2's transfer dir.
-	m2 := New(pc2, "/Users/me/.ollama/models", host, noReveal())
+	m2 := New(pc2, host, noReveal())
 	if out, err := exec.Command("cp", "-R", filepath.Join(pc1, "transfer", name), filepath.Join(pc2, "transfer")+"/").CombinedOutput(); err != nil {
 		t.Fatalf("cp: %v %s", err, out)
 	}
 	p := waitIdle(t, m2, name)
-	if p.Status != StatusReady || len(p.Models) != 1 || p.Models[0].Name != "library/gemma3:27b" || p.Path != "/Users/me/.ollama/models/transfer/gemma3-27b" {
+	if p.Status != StatusReady || len(p.Models) != 1 || p.Models[0].Name != "library/gemma3:27b" || p.Path != filepath.Join(pc2, "transfer", "gemma3-27b") {
 		t.Fatalf("unexpected package: %+v", p)
 	}
 	if err := m2.Install(name); err != nil {
@@ -117,11 +121,11 @@ func waitIdle2(t *testing.T, m *Manager, name string) {
 func TestCorruptBlobIsRejected(t *testing.T) {
 	pc1, pc2 := t.TempDir(), t.TempDir()
 	installModel(t, pc1, "user/tiny", "latest", "cfg", "abcdef")
-	m1 := New(pc1, pc1, host, noReveal())
+	m1 := New(pc1, host, noReveal())
 	name, _ := m1.Export("user/tiny", "latest")
 	waitIdle(t, m1, name)
 
-	m2 := New(pc2, pc2, host, noReveal())
+	m2 := New(pc2, host, noReveal())
 	dst := filepath.Join(pc2, "transfer", name)
 	if out, err := exec.Command("cp", "-R", filepath.Join(pc1, "transfer", name), filepath.Join(pc2, "transfer")+"/").CombinedOutput(); err != nil {
 		t.Fatalf("cp: %v %s", err, out)
@@ -146,13 +150,13 @@ func TestCorruptBlobIsRejected(t *testing.T) {
 func TestIncompleteCopyAndUploadValidation(t *testing.T) {
 	pc1 := t.TempDir()
 	installModel(t, pc1, "library/m", "1b", "c", "0123456789")
-	m := New(pc1, pc1, host, noReveal())
+	m := New(pc1, host, noReveal())
 	name, _ := m.Export("library/m", "1b")
 	waitIdle(t, m, name)
 
 	// Simulate a copy in progress on another computer via the upload API.
 	pc2 := t.TempDir()
-	m2 := New(pc2, pc2, host, noReveal())
+	m2 := New(pc2, host, noReveal())
 	src := filepath.Join(pc1, "transfer", name)
 	man, _ := filepath.Glob(filepath.Join(src, "manifests", "*", "*", "*", "*"))
 	rel, _ := filepath.Rel(src, man[0])
@@ -201,13 +205,13 @@ func TestUnderstatedBlobSize(t *testing.T) {
 	raw, _ = json.Marshal(man)
 	_ = installer.WriteManifest(mp, raw)
 
-	m1 := New(pc1, pc1, host, noReveal())
+	m1 := New(pc1, host, noReveal())
 	name, err := m1.Export("library/q", "latest")
 	if err != nil {
 		t.Fatal(err)
 	}
 	waitIdle(t, m1, name)
-	m2 := New(pc2, pc2, host, noReveal())
+	m2 := New(pc2, host, noReveal())
 	if out, err := exec.Command("cp", "-R", filepath.Join(pc1, "transfer", name), filepath.Join(pc2, "transfer")+"/").CombinedOutput(); err != nil {
 		t.Fatalf("cp: %v %s", err, out)
 	}

@@ -31,8 +31,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) testNotification(w http.ResponseWriter, r *http.Request) {
-	nc := notify.Client{HelperURL: s.cfg.RevealURL}
-	if err := nc.Send(r.Context(), "Model Downloader", "Notifications are working"); err != nil {
+	if err := notify.Show("Model Downloader", "Notifications are working"); err != nil {
 		writeError(w, http.StatusBadGateway, err)
 		return
 	}

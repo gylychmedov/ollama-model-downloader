@@ -1,14 +1,10 @@
-// Package notify shows desktop notifications on the host, directly or through the host helper.
+// Package notify shows desktop notifications on this machine.
 package notify
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -47,31 +43,4 @@ func clip(s string) string {
 		return string(r[:maxLen-1]) + "…"
 	}
 	return s
-}
-
-// Client sends notifications directly, or through the host helper when the backend runs in a container.
-type Client struct {
-	HelperURL string
-}
-
-func (c Client) Send(ctx context.Context, title, body string) error {
-	if c.HelperURL == "" {
-		return Show(title, body)
-	}
-	payload, _ := json.Marshal(map[string]string{"title": title, "body": body})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(c.HelperURL, "/")+"/notify", bytes.NewReader(payload))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("host helper is not running (re-run ./start.sh): %w", err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode >= 300 {
-		msg, _ := io.ReadAll(io.LimitReader(res.Body, 512))
-		return fmt.Errorf("notification failed: %s", strings.TrimSpace(string(msg)))
-	}
-	return nil
 }

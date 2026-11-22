@@ -281,7 +281,7 @@ func readSmall(path string, limit int64) string {
 }
 
 // Details describes one installed model: its layers, architecture and capabilities.
-func Details(modelsDir, hostModelsDir, host, model, tag string) (*Detail, error) {
+func Details(modelsDir, host, model, tag string) (*Detail, error) {
 	if !validModel.MatchString(model) || !validTag.MatchString(tag) {
 		return nil, ErrInvalidName
 	}
@@ -299,7 +299,7 @@ func Details(modelsDir, hostModelsDir, host, model, tag string) (*Detail, error)
 		Model:  Model{Name: model + ":" + tag, Model: model, Tag: tag},
 		ID:     hex.EncodeToString(sum[:])[:12],
 		Host:   host,
-		Path:   filepath.Join(hostModelsDir, rel),
+		Path:   filepath.Join(modelsDir, rel),
 		Layers: []Layer{},
 	}
 	if fi, err := os.Stat(p); err == nil {

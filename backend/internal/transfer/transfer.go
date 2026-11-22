@@ -33,7 +33,6 @@ import (
 
 	"github.com/dagdan/ai-model-downloader/internal/installer"
 	"github.com/dagdan/ai-model-downloader/internal/registry"
-	"github.com/dagdan/ai-model-downloader/internal/reveal"
 )
 
 const (
@@ -97,20 +96,23 @@ type job struct {
 
 type Manager struct {
 	modelsDir string
-	dir       string // transfer dir as seen by this process
-	hostDir   string // transfer dir as seen on the host (differs in Docker)
+	dir       string
 	host      string // default registry host for exports
-	reveal    reveal.Client
+	reveal    Revealer
 
 	mu   sync.Mutex
 	jobs map[string]*job
 }
 
-func New(modelsDir, hostModelsDir, host string, rv reveal.Client) *Manager {
+// Revealer shows a path relative to the models dir in the file manager.
+type Revealer interface {
+	Show(ctx context.Context, rel string, selectIt bool) error
+}
+
+func New(modelsDir, host string, rv Revealer) *Manager {
 	m := &Manager{
 		modelsDir: modelsDir,
 		dir:       filepath.Join(modelsDir, "transfer"),
-		hostDir:   filepath.Join(hostModelsDir, "transfer"),
 		host:      host,
 		reveal:    rv,
 		jobs:      map[string]*job{},
@@ -125,8 +127,8 @@ func New(modelsDir, hostModelsDir, host string, rv reveal.Client) *Manager {
 	return m
 }
 
-// Dir returns the transfer folder path on the host.
-func (m *Manager) Dir() string { return m.hostDir }
+// Dir returns the transfer folder path.
+func (m *Manager) Dir() string { return m.dir }
 
 // List returns every package in the transfer dir plus exports in progress.
 func (m *Manager) List() []Package {
@@ -145,7 +147,7 @@ func (m *Manager) List() []Package {
 	m.mu.Lock()
 	for name, j := range m.jobs {
 		if !seen[name] && j.running {
-			out = append(out, Package{Name: name, Path: filepath.Join(m.hostDir, name), Models: []Model{}, Status: j.phase,
+			out = append(out, Package{Name: name, Path: filepath.Join(m.dir, name), Models: []Model{}, Status: j.phase,
 				ProgressBytes: j.done.Load(), ProgressTotal: j.total, ModifiedAt: time.Now()})
 		}
 	}
@@ -186,7 +188,7 @@ func (m *Manager) load(name string) (*Package, []entry, error) {
 	if err != nil || !fi.IsDir() {
 		return nil, nil, ErrNotFound
 	}
-	p := &Package{Name: name, Path: filepath.Join(m.hostDir, name), Models: []Model{}, ModifiedAt: fi.ModTime(), complete: true}
+	p := &Package{Name: name, Path: filepath.Join(m.dir, name), Models: []Model{}, ModifiedAt: fi.ModTime(), complete: true}
 
 	var entries []entry
 	var parseErr string

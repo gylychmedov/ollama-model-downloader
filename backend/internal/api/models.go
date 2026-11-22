@@ -19,7 +19,7 @@ import (
 
 func (s *Server) installedDetail(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	d, err := installer.Details(s.cfg.ModelsDir, s.cfg.HostModelsDir, s.reg.Host(), q.Get("model"), q.Get("tag"))
+	d, err := installer.Details(s.cfg.ModelsDir, s.reg.Host(), q.Get("model"), q.Get("tag"))
 	if err != nil {
 		writeError(w, statusFor(err), err)
 		return
@@ -107,9 +107,9 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	var v dashboardView
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go func() { defer wg.Done(); v.System = s.sys.Get(r.Context()) }()
+	go func() { defer wg.Done(); v.System = sysinfo.Collect(s.cfg.ModelsDir) }()
 	go func() { defer wg.Done(); v.Ollama = s.ollama.Status(r.Context()) }()
-	v.ModelsDir = s.cfg.HostModelsDir
+	v.ModelsDir = s.cfg.ModelsDir
 	v.Models = installer.InstalledModels(s.cfg.ModelsDir, s.reg.Host())
 	v.Storage.Models = installer.UniqueBytes(s.cfg.ModelsDir)
 	v.Storage.Staging = dirSize(r.Context(), s.cfg.StagingDir)
@@ -157,7 +157,7 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 		var v liveView
 		var wg sync.WaitGroup
 		wg.Add(2)
-		go func() { defer wg.Done(); v.System = s.sys.Live(ctx) }()
+		go func() { defer wg.Done(); v.System = sysinfo.CollectLive(s.cfg.ModelsDir) }()
 		go func() { defer wg.Done(); v.Ollama = s.ollama.Status(ctx) }()
 		v.Staging = dirSize(ctx, s.cfg.StagingDir)
 		wg.Wait()

@@ -39,18 +39,17 @@ func main() {
 	defer st.Close()
 
 	reg := registry.New(cfg.RegistryURL)
-	rv := reveal.Client{ModelsDir: cfg.ModelsDir, HelperURL: cfg.RevealURL}
-	tr := transfer.New(cfg.ModelsDir, cfg.HostModelsDir, reg.Host(), rv)
+	rv := reveal.Client{ModelsDir: cfg.ModelsDir}
+	tr := transfer.New(cfg.ModelsDir, reg.Host(), rv)
 
 	mgr := downloader.New(st, reg, cfg)
 	mgr.External = tr.ExternalDigests
-	nc := notify.Client{HelperURL: cfg.RevealURL}
 	mgr.Notify = func(title, body string) {
 		go func() {
 			if set, err := st.Settings(ctx); err != nil || !set.NotifyDesktop {
 				return
 			}
-			if err := nc.Send(ctx, title, body); err != nil {
+			if err := notify.Show(title, body); err != nil {
 				log.Printf("notify: %v", err)
 			}
 		}()
