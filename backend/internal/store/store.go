@@ -97,7 +97,25 @@ CREATE TABLE IF NOT EXISTS settings (
 	id   BOOLEAN PRIMARY KEY DEFAULT true,
 	data JSONB NOT NULL DEFAULT '{}'
 );
-INSERT INTO settings DEFAULT VALUES ON CONFLICT DO NOTHING;`
+INSERT INTO settings DEFAULT VALUES ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS eval_cases (
+	id         BIGSERIAL PRIMARY KEY,
+	category   TEXT NOT NULL,
+	question   TEXT NOT NULL,
+	expected   TEXT NOT NULL,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS eval_results (
+	case_id    BIGINT NOT NULL REFERENCES eval_cases(id) ON DELETE CASCADE,
+	model      TEXT NOT NULL,
+	answer     TEXT NOT NULL,
+	score      INT NOT NULL,
+	reason     TEXT NOT NULL,
+	judge      TEXT NOT NULL,
+	answer_ms  DOUBLE PRECISION NOT NULL DEFAULT 0,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+	PRIMARY KEY (case_id, model)
+);`
 
 func Open(ctx context.Context, url string) (*Store, error) {
 	var pool *pgxpool.Pool

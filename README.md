@@ -79,6 +79,11 @@ cd frontend && npm install && npm run dev  # :3471, proxies /api to :3470
 | POST | `/api/cleanup` | `{"ids":["blob:sha256:…"],"days":30}`, deletes the items that are still eligible after a fresh scan |
 | POST | `/api/chat` | `{"model":"library/gemma3","tag":"27b","prompt":"…"}`, streams NDJSON events: `token`, `thinking`, then `done` with timings, or `error` |
 | POST | `/api/playground` | `{"model":"library/gemma3","tag":"4b","messages":[{"role":"user","content":"…","images":["<base64>"]}],"tools":[…]}`, runs one chat turn with images or tools and streams NDJSON events: `token`, `thinking`, `tool_call`, then `done` with timings, or `error` |
+| GET | `/api/evals` | Quality test questions and their saved scores |
+| POST | `/api/evals/cases` | `{"category":"Math","question":"…","expected":"…"}`, adds a question |
+| PUT / DELETE | `/api/evals/cases/{id}` | Edits a question, which clears its scores, or deletes it |
+| DELETE | `/api/evals/results?model=` | Clears all scores, or one model's |
+| POST | `/api/evals/run` | `{"models":[{"model":"library/gemma3","tag":"4b"}],"judge":{"model":"library/gemma3","tag":"27b"},"caseIds":[]}`, has each model answer the questions (all when `caseIds` is empty), has the judge score them and streams NDJSON events: `start`, `result`, `skip`, then `done`, or `error` |
 | GET | `/api/dashboard` | Host CPU, memory and disk, Ollama status, storage used and installed models |
 | POST | `/api/installed/export` | `{"model":"library/gemma3","tag":"27b"}`, prepares a transfer folder and reveals it |
 | GET | `/api/transfers` | Transfer folder path and the model folders in it |
