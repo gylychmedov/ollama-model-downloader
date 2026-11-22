@@ -61,6 +61,24 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   );
 }
 
+export function PageHero({ icon, gradient, glow, kicker, title, children, action }: { icon: ReactNode; gradient: string; glow: string; kicker: string; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <Card className="relative overflow-hidden p-6 sm:p-8">
+      <div className={`pointer-events-none absolute -top-24 -right-24 size-72 rounded-full blur-3xl ${glow}`} />
+      <div className="pointer-events-none absolute -bottom-32 -left-16 size-72 rounded-full bg-emerald-500/[0.07] blur-3xl" />
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
+        <div className={`grid size-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-2xl text-[#fff] shadow-lg shadow-black/30 ring-1 ring-white/20 ${gradient}`}>{icon}</div>
+        <div className="min-w-0 flex-1">
+          <div className="text-xs text-zinc-500">{kicker}</div>
+          <h1 className="mt-0.5 text-3xl font-semibold tracking-tight">{title}</h1>
+          {children && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">{children}</p>}
+        </div>
+        {action && <div className="self-start">{action}</div>}
+      </div>
+    </Card>
+  );
+}
+
 export function SkeletonCard() {
   return (
     <Card className="p-5">

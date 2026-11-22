@@ -3,8 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { displayName, streamChat, type ChatStats } from "../lib/api";
 import { formatBytes } from "../lib/format";
 import { useInstalledModels } from "../lib/hooks";
-import { Card, EmptyState, ModelAvatar } from "../components/ui";
-import { IconAlert, IconBolt, IconBrain, IconChat, IconChevronDown, IconClock, IconPlay, IconStop } from "../components/icons";
+import { Card, EmptyState, ModelAvatar, PageHero } from "../components/ui";
+import { IconAlert, IconArrowLeft, IconBolt, IconBrain, IconChat, IconChevronDown, IconClock, IconPlay, IconStop } from "../components/icons";
 
 const btn = "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:opacity-50";
 
@@ -113,13 +113,21 @@ export default function ChatPage() {
   const waiting = running && !run.firstAt;
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight"><IconChat className="text-emerald-400" /> Try a model</h1>
-          <p className="mt-1 text-sm text-zinc-400">Send one prompt to an installed model and see how fast it answers on this computer.</p>
-        </div>
-      </div>
+    <div>
+      <PageHero
+        icon={<IconChat />}
+        gradient="from-emerald-400 to-teal-600"
+        glow="bg-emerald-500/10"
+        kicker="Modules · Try"
+        title="Try a model"
+        action={
+          <Link to="/modules" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm font-medium transition hover:bg-white/10">
+              <IconArrowLeft /> Modules
+            </Link>
+        }
+      >
+        Send one prompt to an installed model and see how fast it answers on this computer.
+      </PageHero>
 
       <Card className="mt-6 p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

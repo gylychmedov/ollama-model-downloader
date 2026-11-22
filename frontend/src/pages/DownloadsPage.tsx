@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 import DownloadCard from "../components/DownloadCard";
 import ImportPanel from "../components/ImportPanel";
 import NotificationSettings from "../components/NotificationSettings";
@@ -69,6 +69,12 @@ export default function DownloadsPage() {
   const speed = active.reduce((s, d) => s + (d.live?.speed ?? 0), 0);
   const left = running.reduce((s, d) => s + Math.max(0, d.totalBytes - d.downloadedBytes), 0);
   const importsReady = imports.filter((p) => p.status === "ready").length;
+  const { hash } = useLocation();
+  const importRef = useRef<HTMLHeadingElement>(null);
+  const loaded = !!data;
+  useEffect(() => {
+    if (hash === "#import" && loaded) importRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash, loaded]);
 
   return (
     <div>
@@ -134,7 +140,7 @@ export default function DownloadsPage() {
         </div>
       )}
 
-      <h2 className={heading}><IconUsb /> From another computer {imports.length > 0 && <Count n={imports.length} />}</h2>
+      <h2 ref={importRef} id="import" className={`${heading} scroll-mt-24`}><IconUsb /> From another computer {imports.length > 0 && <Count n={imports.length} />}</h2>
       <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         <ImportPanel dir={transfers?.dir} />
         {imports.map((p) => <TransferCard key={p.name} p={p} />)}

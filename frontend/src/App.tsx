@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import LibraryPage from "./pages/LibraryPage";
 import ModelPage from "./pages/ModelPage";
 import DownloadsPage from "./pages/DownloadsPage";
@@ -9,9 +9,10 @@ import DashboardPage from "./pages/DashboardPage";
 import CleanupPage from "./pages/CleanupPage";
 import ChatPage from "./pages/ChatPage";
 import EvalsPage from "./pages/EvalsPage";
+import ModulesPage from "./pages/ModulesPage";
 import { useDownloads, useInstalled, useTransfers } from "./lib/hooks";
 import { formatBytes } from "./lib/format";
-import { IconBox, IconChat, IconDownload, IconGauge, IconGrid, IconMoon, IconSun } from "./components/icons";
+import { IconBox, IconDownload, IconGauge, IconGrid, IconMoon, IconPuzzle, IconSun } from "./components/icons";
 import { useTheme } from "./lib/theme";
 import { useDownloadNotifications } from "./lib/notifications";
 
@@ -24,6 +25,8 @@ function Header() {
   const ready = (data?.filter((d) => d.status === "completed").length ?? 0) + readyImports;
   const speed = active.reduce((s, d) => s + (d.live?.speed ?? 0), 0);
   const { theme, toggle } = useTheme();
+  const { pathname } = useLocation();
+  const inModules = ["/modules", "/chat", "/evals"].includes(pathname);
 
   const tab = ({ isActive }: { isActive: boolean }) =>
     `relative flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition ${
@@ -81,8 +84,8 @@ function Header() {
           <NavLink to="/dashboard" className={tab}>
             <IconGauge /> <span className="hidden sm:inline">Dashboard</span>
           </NavLink>
-          <NavLink to="/chat" className={tab}>
-            <IconChat /> <span className="hidden sm:inline">Try</span>
+          <NavLink to="/modules" className={() => tab({ isActive: inModules })}>
+            <IconPuzzle /> <span className="hidden sm:inline">Modules</span>
           </NavLink>
           <NavLink to="/downloads" className={tab}>
             <IconDownload /> Downloads
@@ -153,6 +156,7 @@ export default function App() {
           <Route path="/installed/:ns/:name/:tag" element={<InstalledModelPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/cleanup" element={<CleanupPage />} />
+          <Route path="/modules" element={<ModulesPage />} />
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/evals" element={<EvalsPage />} />
         </Routes>
