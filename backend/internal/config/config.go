@@ -7,9 +7,11 @@ import (
 )
 
 type Config struct {
-	Addr         string
-	DatabaseURL  string
-	ModelsDir    string
+	Addr        string
+	DatabaseURL string
+	ModelsDir   string
+	// WebDir holds the built frontend; empty means the API is served alone.
+	WebDir       string
 	StagingDir   string
 	Connections  int
 	OllamaWebURL string
@@ -25,9 +27,10 @@ func Load() Config {
 		conns = 4
 	}
 	return Config{
-		Addr:         env("ADDR", ":8470"),
+		Addr:         env("ADDR", ":3470"),
 		DatabaseURL:  env("DATABASE_URL", "postgres://ollama:ollama@localhost:5470/downloader?sslmode=disable"),
 		ModelsDir:    models,
+		WebDir:       os.Getenv("WEB_DIR"),
 		StagingDir:   env("STAGING_DIR", filepath.Join(models, ".downloader-staging")),
 		Connections:  conns,
 		OllamaWebURL: env("OLLAMA_WEB_URL", "https://ollama.com"),

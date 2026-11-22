@@ -6,6 +6,8 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -74,6 +76,9 @@ func New(cfg config.Config, s *store.Store, lib *library.Client, reg *registry.C
 	mux.HandleFunc("POST /api/downloads/{id}/install", srv.action(m.Install))
 	mux.HandleFunc("POST /api/downloads/{id}/reveal", srv.action(srv.reveal))
 	mux.HandleFunc("DELETE /api/downloads/{id}", srv.action(m.Delete))
+	if cfg.WebDir != "" {
+		mux.Handle("/", spa(cfg.WebDir))
+	}
 	return withCORS(mux)
 }
 
@@ -265,5 +270,17 @@ func withCORS(next http.Handler) http.Handler {
 			return
 		}
 		next.ServeHTTP(w, r)
+	})
+}
+
+// spa serves the built frontend and falls back to index.html for client-side routes.
+func spa(dir string) http.Handler {
+	files := http.FileServer(http.Dir(dir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if fi, err := os.Stat(filepath.Join(dir, filepath.FromSlash(filepath.Clean("/"+r.URL.Path)))); err != nil || fi.IsDir() {
+			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
+			return
+		}
+		files.ServeHTTP(w, r)
 	})
 }

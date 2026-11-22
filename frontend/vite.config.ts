@@ -7,6 +7,6 @@ export default defineConfig({
   server: {
     port: 3471,
     strictPort: true,
-    proxy: { "/api": process.env.API_URL ?? "http://localhost:8470" },
+    proxy: { "/api": process.env.API_URL ?? "http://localhost:3470" },
   },
 });
