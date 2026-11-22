@@ -192,6 +192,7 @@ export const api = {
   library: (q: string, sort: string) => request<LibraryModel[]>(`/library?q=${encodeURIComponent(q)}&sort=${sort}`),
   info: (model: string) => request<ModelInfo>(`/models/${model}`),
   tags: (model: string) => request<{ name: string; tags: ModelTag[] }>(`/models/${model}/tags`),
+  summary: (model: string) => request<ReadmeSummary | null>(`/models/${model}/summary`),
   installed: () => request<string[]>("/installed"),
   downloads: () => request<Download[]>("/downloads"),
   createDownload: (model: string, tag: string) =>
@@ -270,16 +271,16 @@ export type ChatEvent =
   | { type: "done"; stats: ChatStats }
   | { type: "error"; error: string };
 
-export async function streamChat(model: string, tag: string, prompt: string, onEvent: (e: ChatEvent) => void, signal: AbortSignal) {
-  const res = await fetch("/api/chat", {
+async function streamNDJSON<E>(path: string, body: unknown, onEvent: (e: E) => void, signal: AbortSignal) {
+  const res = await fetch(`/api${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, tag, prompt }),
+    body: JSON.stringify(body),
     signal,
   });
   if (!res.ok || !res.body) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? res.statusText);
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? res.statusText);
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "";
@@ -292,5 +293,28 @@ export async function streamChat(model: string, tag: string, prompt: string, onE
     for (const line of lines) if (line.trim()) onEvent(JSON.parse(line));
   }
 }
+
+export const streamChat = (model: string, tag: string, prompt: string, onEvent: (e: ChatEvent) => void, signal: AbortSignal) =>
+  streamNDJSON("/chat", { model, tag, prompt }, onEvent, signal);
+
+export type ReadmeSummary = {
+  overview: string;
+  strengths: string[];
+  license: string;
+  useCases: string[];
+  caveats: string[];
+  model: string;
+  truncated: boolean;
+  createdAt: string;
+  stale: boolean;
+};
+
+export type SummaryEvent =
+  | { type: "token" | "thinking"; text: string }
+  | { type: "done"; summary: ReadmeSummary }
+  | { type: "error"; error: string };
+
+export const streamSummary = (name: string, model: string, tag: string, onEvent: (e: SummaryEvent) => void, signal: AbortSignal) =>
+  streamNDJSON(`/models/${name}/summary`, { model, tag }, onEvent, signal);
 
 export const chatHref = (model: string, tag: string) => `/chat?model=${encodeURIComponent(model)}&tag=${encodeURIComponent(tag)}`;

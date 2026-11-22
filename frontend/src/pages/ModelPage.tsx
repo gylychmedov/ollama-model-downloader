@@ -10,6 +10,7 @@ import DownloadCard from "../components/DownloadCard";
 import { CapabilityBadge, Card, EmptyState, ModelAvatar } from "../components/ui";
 import { IconArrowLeft, IconArrowRight, IconBook, IconBox, IconCheck, IconClock, IconDisk, IconDownload, IconExternal, IconLayers, IconSearch } from "../components/icons";
 import Readme from "../components/Readme";
+import ReadmeSummary from "../components/ReadmeSummary";
 
 export default function ModelPage() {
   const { ns, name } = useParams();
@@ -284,6 +285,11 @@ export default function ModelPage() {
               {dash && tagBytes > 0 && <VariantRequirements size={tagBytes} system={dash.system} installed={!!tagInstalled} />}
             </Card>
           )}
+        {info?.readme && (
+          <div className="mt-6">
+            <ReadmeSummary key={model} model={model} />
+          </div>
+        )}
         <h2 className="mt-8 mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
           <IconBook /> Readme
         </h2>

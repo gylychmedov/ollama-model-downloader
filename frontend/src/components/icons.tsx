@@ -51,3 +51,4 @@ export const IconBroom = base(<><path d="M19 3 11 11" /><path d="M7.5 11.5 12.5 
 export const IconBell = base(<><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></>);
 export const IconChat = base(<><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" /><path d="M8 9.5h8M8 12.5h5" /></>);
 export const IconStop = base(<rect x="6" y="6" width="12" height="12" rx="2" />);
+export const IconSparkle = base(<><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z" /><path d="M19 15v4M17 17h4" /></>);
