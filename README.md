@@ -13,8 +13,9 @@ Resumable downloader and installer for Ollama models, built for unstable connect
 - **Verified install** — every blob is checked with sha256, then installed into Ollama's store so `ollama run` works right away
 - **Model library** — see installed models with size, family, quantization and architecture, and delete ones you no longer need
 - **Notifications** — a browser or macOS notification when a download finishes, fails or gets installed, and an option to install into Ollama automatically
-- **Modules** — a Modules tab shows Try, Judge and Copy & install as cards with a live count, each opening its tool in one click
+- **Modules** — a Modules tab shows Try, Compare, Judge and Copy & install as cards with a live count, each opening its tool in one click
 - **Try a model** — send one prompt to an installed model from the app and see the answer stream in, with time to first token, tokens per second, prompt speed and load time
+- **Compare models** — send one prompt to two or three installed models, at the same time or one by one, and watch the answers stream side by side with time to first token, tokens per second and memory, the best value of each highlighted
 - **Vision and tool calling test area** — on an installed model's page, models with the vision capability take dragged, pasted or chosen images and answer questions about them, and models with tools get an editable function definition with ready examples; the app shows the call and its arguments, lets you edit a sample result and sends it back for the final answer
 - **LLM-as-judge quality test** — write your own questions with expected answers, grouped by category. The models you pick answer them, a larger judge model scores each answer from 1 to 10 with a short reason, and a scoreboard shows each model's average per category with the best one starred
 - **Turkish readme summary** — an installed model sums up a model's readme in Turkish: strengths, license, recommended uses and caveats. The summary is saved and flagged when the readme changes
@@ -79,7 +80,7 @@ cd frontend && npm install && npm run dev  # :3471, proxies /api to :3470
 | DELETE | `/api/installed?model=&tag=` | Deletes a model and the blobs no other model or pending download uses |
 | GET | `/api/cleanup?days=30` | Reclaimable items: unfinished downloads, orphaned blobs, and models unused for `days` |
 | POST | `/api/cleanup` | `{"ids":["blob:sha256:…"],"days":30}`, deletes the items that are still eligible after a fresh scan |
-| POST | `/api/chat` | `{"model":"library/gemma3","tag":"27b","prompt":"…"}`, streams NDJSON events: `token`, `thinking`, then `done` with timings, or `error` |
+| POST | `/api/chat` | `{"model":"library/gemma3","tag":"27b","prompt":"…"}`, streams NDJSON events: `token`, `thinking`, then `done` with timings and the model's memory use, or `error` |
 | POST | `/api/playground` | `{"model":"library/gemma3","tag":"4b","messages":[{"role":"user","content":"…","images":["<base64>"]}],"tools":[…]}`, runs one chat turn with images or tools and streams NDJSON events: `token`, `thinking`, `tool_call`, then `done` with timings, or `error` |
 | GET | `/api/evals` | Quality test questions and their saved scores |
 | POST | `/api/evals/cases` | `{"category":"Math","question":"…","expected":"…"}`, adds a question |
