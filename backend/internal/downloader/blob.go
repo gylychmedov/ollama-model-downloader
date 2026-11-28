@@ -225,12 +225,12 @@ func (m *Manager) fetchRange(ctx context.Context, j *job, url string, f *os.File
 	watchdog := time.AfterFunc(stallTimeout, func() { stalled.Store(true); cancel() })
 	defer watchdog.Stop()
 
-	buf := make([]byte, 256<<10)
+	buf := make([]byte, maxReadSize)
 	off := start
 	for {
-		n, rerr := resp.Body.Read(buf)
+		n, rerr := resp.Body.Read(buf[:m.limit.readSize()])
 		if n > 0 {
-			watchdog.Reset(stallTimeout)
+			watchdog.Stop()
 			if remaining := end - off + 1; int64(n) > remaining {
 				n = int(remaining)
 			}
@@ -243,6 +243,10 @@ func (m *Manager) fetchRange(ctx context.Context, j *job, url string, f *os.File
 			if off > end {
 				return nil
 			}
+			if err := m.limit.wait(reqCtx, n); err != nil {
+				return err
+			}
+			watchdog.Reset(stallTimeout)
 		}
 		if rerr != nil {
 			if stalled.Load() {

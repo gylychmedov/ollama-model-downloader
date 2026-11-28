@@ -55,6 +55,7 @@ type Manager struct {
 	reg   *registry.Client
 	cfg   config.Config
 	http  *http.Client
+	limit limiter
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -89,6 +90,11 @@ func New(s *store.Store, reg *registry.Client, cfg config.Config) *Manager {
 		IdleConnTimeout:       90 * time.Second,
 	}
 	return &Manager{store: s, reg: reg, cfg: cfg, http: &http.Client{Transport: transport}, ctx: ctx, cancel: cancel, jobs: map[int64]*job{}}
+}
+
+// SetSpeedLimit caps the total download speed in bytes per second; 0 removes the cap.
+func (m *Manager) SetSpeedLimit(bps int64) {
+	m.limit.setRate(bps)
 }
 
 func (m *Manager) stagingDir(id int64) string {

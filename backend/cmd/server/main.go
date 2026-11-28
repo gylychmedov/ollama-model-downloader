@@ -54,6 +54,11 @@ func main() {
 			}
 		}()
 	}
+	if set, err := st.Settings(ctx); err == nil {
+		mgr.SetSpeedLimit(set.SpeedLimit)
+	} else {
+		log.Printf("read settings: %v", err)
+	}
 	if err := mgr.ResumeInterrupted(ctx); err != nil {
 		log.Printf("resume interrupted downloads: %v", err)
 	}

@@ -315,8 +315,9 @@ func (s *Store) Usage(ctx context.Context) (map[string]time.Time, time.Time, err
 }
 
 type Settings struct {
-	AutoInstall   bool `json:"autoInstall"`
-	NotifyDesktop bool `json:"notifyDesktop"`
+	AutoInstall   bool  `json:"autoInstall"`
+	NotifyDesktop bool  `json:"notifyDesktop"`
+	SpeedLimit    int64 `json:"speedLimit"`
 }
 
 func (s *Store) Settings(ctx context.Context) (Settings, error) {

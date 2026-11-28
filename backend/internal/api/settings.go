@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/dagdan/ai-model-downloader/internal/notify"
@@ -23,10 +24,15 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, err)
 		return
 	}
+	if v.SpeedLimit < 0 {
+		writeError(w, 400, errors.New("speed limit can't be negative"))
+		return
+	}
 	if err := s.store.SaveSettings(r.Context(), v); err != nil {
 		writeError(w, 500, err)
 		return
 	}
+	s.manager.SetSpeedLimit(v.SpeedLimit)
 	writeJSON(w, 200, v)
 }
 
