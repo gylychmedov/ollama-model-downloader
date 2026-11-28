@@ -8,6 +8,7 @@ Resumable downloader and installer for Ollama models, built for unstable connect
 - **Download by parameter size** — pick a size (2b, 9b, 27b, …), then a variant
 - **Resumable downloads** — pause and resume any time; progress is saved every 2s and survives a backend restart
 - **Built for bad connections** — parallel HTTP range requests, automatic retries, and stalled connections reopened after 45s
+- **Bandwidth limit** — cap the total speed of all downloads in KB/s or MB/s so the rest of the network stays usable
 - **Smart hardware check** — shows whether each size and variant fits your RAM, GPU and disk, with a speed estimate
 - **Update check** — compares installed models with the registry and shows which ones have a newer version
 - **Verified install** — every blob is checked with sha256, then installed into Ollama's store so `ollama run` works right away
@@ -45,6 +46,8 @@ open http://localhost:3470
 | `OLLAMA_URL` | `http://localhost:11434` | Ollama server, used by the dashboard to show loaded models |
 
 Partial files are stored in `<models dir>/.downloader-staging/<id>/`. Because this is on the same disk as Ollama's store, installing is an instant rename rather than a copy.
+
+**Speed limit** is set on the Downloads page under Bandwidth. It caps all downloads together, applies right away to running downloads, and survives a restart. Leave it empty for no limit.
 
 **Notifications** are set up on the Downloads page. Browser notifications are per browser and only work while a tab is open on `localhost` or https. macOS notifications are sent by the backend, so they arrive with the browser closed. Turn on one or the other to avoid getting each alert twice. **Install automatically** installs every finished download; updates of installed models are always installed automatically.
 
@@ -94,7 +97,7 @@ cd frontend && npm install && npm run dev  # :3471, proxies /api to :3470
 | PUT | `/api/transfers/upload?package=&path=` | Upload one file of a model folder (raw body) |
 | POST | `/api/transfers/{name}/install\|reveal` | |
 | DELETE | `/api/transfers/{name}` | Delete a folder from the transfer folder |
-| GET | `/api/settings` | `{"autoInstall":false,"notifyDesktop":false}` |
+| GET | `/api/settings` | `{"autoInstall":false,"notifyDesktop":false,"speedLimit":0}` — `speedLimit` in bytes per second, 0 for none |
 | PUT | `/api/settings` | Saves the same object |
 | POST | `/api/settings/test-notification` | Sends a test macOS notification |
 | GET | `/api/downloads` | Downloads with live speed and retries |
