@@ -174,7 +174,7 @@ export type CleanupReport = { items: CleanupItem[]; unusedDays: number; staleDay
 
 export type CleanupResult = { freedBytes: number; removed: number; skipped: number; errors: string[] };
 
-export type Settings = { autoInstall: boolean; notifyDesktop: boolean };
+export type Settings = { autoInstall: boolean; notifyDesktop: boolean; speedLimit: number };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {

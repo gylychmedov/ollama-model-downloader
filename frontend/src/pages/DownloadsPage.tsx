@@ -3,8 +3,9 @@ import { Link, useLocation } from "react-router-dom";
 import DownloadCard from "../components/DownloadCard";
 import ImportPanel from "../components/ImportPanel";
 import NotificationSettings from "../components/NotificationSettings";
+import SpeedLimitSettings from "../components/SpeedLimitSettings";
 import TransferCard from "../components/TransferCard";
-import { useDownloadActions, useDownloads, useTransfers } from "../lib/hooks";
+import { useDownloadActions, useDownloads, useSettings, useTransfers } from "../lib/hooks";
 import { displayName, type Download } from "../lib/api";
 import { formatBytes, formatDuration } from "../lib/format";
 import { Card, EmptyState, ModelAvatar } from "../components/ui";
@@ -59,6 +60,8 @@ function FinishedRow({ d }: { d: Download }) {
 export default function DownloadsPage() {
   const { data, isLoading, error } = useDownloads();
   const { data: transfers } = useTransfers();
+  const { data: settings } = useSettings();
+  const limit = settings?.speedLimit ?? 0;
   // Exports are managed on the Installed page; here we list folders brought from other computers.
   const imports = transfers?.packages.filter((p) => p.status !== "exporting") ?? [];
   const list = data ?? [];
@@ -99,7 +102,7 @@ export default function DownloadsPage() {
 
         <div className="relative mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat icon={<IconDownload />} label="Active" value={active.length} sub={running.length > active.length ? `${running.length - active.length} paused or stopped` : "downloading now"} accent="bg-sky-500/10 text-sky-300 ring-sky-500/25" />
-          <Stat icon={<IconBolt />} label="Speed" value={`${formatBytes(speed)}/s`} sub={speed > 0 ? `~${formatDuration(left / speed)} left` : "idle"} accent="bg-emerald-500/10 text-emerald-300 ring-emerald-500/25" />
+          <Stat icon={<IconBolt />} label="Speed" value={`${formatBytes(speed)}/s`} sub={[speed > 0 ? `~${formatDuration(left / speed)} left` : "idle", limit ? `limit ${formatBytes(limit)}/s` : ""].filter(Boolean).join(" · ")} accent="bg-emerald-500/10 text-emerald-300 ring-emerald-500/25" />
           <Stat icon={<IconClock />} label="Remaining" value={formatBytes(left)} sub={`across ${running.length} download${running.length === 1 ? "" : "s"}`} accent="bg-indigo-500/10 text-indigo-300 ring-indigo-500/25" />
           <Stat
             icon={<IconCheck />}
@@ -145,6 +148,9 @@ export default function DownloadsPage() {
         <ImportPanel dir={transfers?.dir} />
         {imports.map((p) => <TransferCard key={p.name} p={p} />)}
       </div>
+
+      <h2 className={heading}><IconBolt /> Bandwidth</h2>
+      <SpeedLimitSettings />
 
       <h2 className={heading}><IconBell /> Notifications</h2>
       <NotificationSettings />
